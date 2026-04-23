@@ -3,7 +3,8 @@ import { svelte } from "@sveltejs/vite-plugin-svelte";
 import { svelteTesting } from "@testing-library/svelte/vite";
 import { VitePWA } from "vite-plugin-pwa";
 import { sentryVitePlugin } from "@sentry/vite-plugin";
-import { readFileSync } from "fs";
+import { cpSync, existsSync, readFileSync, rmSync } from "fs";
+import path from "path";
 
 const commitSHA = (
   process.env.CF_PAGES_COMMIT_SHA ??
@@ -25,6 +26,7 @@ const releaseID = `${pkg.version}-${buildDate}${build}`;
 
 // Deployment environment: "next" for preview deployments, "production" for main
 const deployEnv = process.env.DEPLOY_NEXT === "1" ? "next" : "production";
+const isOfflineBuild = process.env.VITE_DATA_MODE === "offline";
 
 // https://vitejs.dev/config/
 export default defineConfig({
@@ -69,6 +71,24 @@ export default defineConfig({
   plugins: [
     svelte(),
     svelteTesting(),
+    {
+      name: "copy-offline-assets",
+      closeBundle() {
+        if (!isOfflineBuild) return;
+
+        const offlineDataDir = path.resolve("offline-data");
+        const distOfflineDataDir = path.resolve("dist/offline-data");
+
+        if (!existsSync(offlineDataDir)) {
+          throw new Error(
+            "Offline build requested but offline-data/ is missing. Run pnpm prepare:offline first.",
+          );
+        }
+
+        rmSync(distOfflineDataDir, { recursive: true, force: true });
+        cpSync(offlineDataDir, distOfflineDataDir, { recursive: true });
+      },
+    },
     VitePWA({
       devOptions: {
         enabled: true,

@@ -178,9 +178,13 @@ describe("tile-data mod_tileset support", () => {
         "udp_redux",
         "../../../gfx/MSX++UnDeadPeopleEdition/normal_character.png",
       ),
-    ).toBe(
+      ).toBe(
       "https://data.cataclysmbn-guide.com/data/gfx/MSX%2B%2BUnDeadPeopleEdition/normal_character.webp",
     );
+
+    expect(
+      resolveModChunkUrl("2026-04-23", "civilians", "gfx/cops.png", "offline"),
+    ).toBe("/offline-data/data/2026-04-23/mods/civilians/gfx/cops.webp");
   });
 
   test("resolveExternalChunkUrl resolves external tileset path and webp conversion", () => {
@@ -191,6 +195,16 @@ describe("tile-data mod_tileset support", () => {
       ),
     ).toBe(
       "https://data.cataclysmbn-guide.com/data/v0.10.0/gfx/external_tileset/rabbit_mutations/rabbit_ears.webp",
+    );
+
+    expect(
+      resolveExternalChunkUrl(
+        "2026-04-23",
+        "external_tileset/rabbit_mutations/rabbit_ears.png",
+        "offline",
+      ),
+    ).toBe(
+      "/offline-data/data/2026-04-23/gfx/external_tileset/rabbit_mutations/rabbit_ears.webp",
     );
   });
 

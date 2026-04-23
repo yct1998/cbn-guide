@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { getDataJSONUrl } from "./constants";
+import { getBuildsURL, getDataJSONUrl } from "./constants";
 import { loadRawDataset, type ProgressCallback } from "./data-loader";
 import { HTTPError } from "./utils/http-errors";
 
@@ -67,6 +67,19 @@ afterEach(() => {
 });
 
 describe("loadRawDataset", () => {
+  test("build URL helpers support offline asset paths", () => {
+    expect(getBuildsURL("offline")).toBe("/offline-data/builds.json");
+    expect(getDataJSONUrl("2026-04-23", "all.json", "offline")).toBe(
+      "/offline-data/data/2026-04-23/all.json",
+    );
+    expect(getDataJSONUrl("2026-04-23", "lang/en.json", "offline")).toBe(
+      "/offline-data/data/2026-04-23/lang/en.json",
+    );
+    expect(getDataJSONUrl("2026-04-23", "lang/zh_CN.json", "offline")).toBe(
+      "/offline-data/data/2026-04-23/lang/zh_CN.json",
+    );
+  });
+
   test("loadRawDataset returns dataJSON on success", async () => {
     const version = "nightly";
     const locale = "zh_CN";

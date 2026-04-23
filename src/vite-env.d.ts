@@ -25,6 +25,8 @@ declare const __SENTRY_DSN__: string;
 
 interface ImportMetaEnv {
   readonly VITE_PERF_ENABLED: string;
+  readonly VITE_DATA_MODE?: "remote" | "offline";
+  readonly VITE_OFFLINE_BUILD_VERSION?: string;
 }
 
 interface ImportMeta {

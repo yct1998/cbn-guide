@@ -27,7 +27,11 @@ import {
   setWindowLocation,
 } from "./routing.test-helpers";
 import { BASE_URL } from "./utils/env";
-import { _resetBuildsState, initializeBuildsState } from "./builds.svelte";
+import {
+  _resetBuildsState,
+  initializeBuildsState,
+  type BuildsState,
+} from "./builds.svelte";
 
 type NavigationEventOptions = {
   defaultPrevented?: boolean;
@@ -283,6 +287,40 @@ describe("routing URL logic", () => {
 
       expect(resolveVersionedPath("/", state)).toEqual({
         versionSlug: "stable",
+        target: { kind: "home" },
+      });
+    });
+
+    test("offline single-build state canonicalizes missing-version links to the embedded build", () => {
+      const offlineState: BuildsState = {
+        builds: [
+          {
+            build_number: "2026-04-23",
+            prerelease: true,
+            created_at: "2026-04-23T01:13:06Z",
+            langs: ["zh_CN"],
+          },
+        ],
+        latestStableBuild: {
+          build_number: "2026-04-23",
+          prerelease: true,
+          created_at: "2026-04-23T01:13:06Z",
+          langs: ["zh_CN"],
+        },
+        latestNightlyBuild: {
+          build_number: "2026-04-23",
+          prerelease: true,
+          created_at: "2026-04-23T01:13:06Z",
+          langs: ["zh_CN"],
+        },
+      };
+
+      expect(resolveVersionedPath("/monster/zombie", offlineState)).toEqual({
+        versionSlug: "2026-04-23",
+        target: { kind: "item", type: "monster", id: "zombie" },
+      });
+      expect(resolveVersionedPath("/", offlineState)).toEqual({
+        versionSlug: "2026-04-23",
         target: { kind: "home" },
       });
     });

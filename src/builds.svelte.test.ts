@@ -15,9 +15,13 @@ import {
 import {
   _resetBuildsState,
   buildsState,
+  getPreferredVersionSlug,
   initializeBuildsState,
   isSupportedVersion,
   resolveBuildVersion,
+  shouldShowVersionSelector,
+  tryResolveBuildVersion,
+  type BuildsState,
 } from "./builds.svelte";
 import { createBuildsFetchMock, getTestBuilds } from "./routing.test-helpers";
 
@@ -160,5 +164,46 @@ describe("builds bootstrap", () => {
     expect(isSupportedVersion("v0.7.0")).toBe(true);
     expect(isSupportedVersion("v0.6.9")).toBe(false);
     expect(isSupportedVersion("2026-03-28")).toBe(false);
+  });
+
+  test("offline builds state resolves aliases to the embedded build", () => {
+    const state: BuildsState = {
+      builds: [
+        {
+          build_number: "2026-04-23",
+          prerelease: true,
+          created_at: "2026-04-23T01:13:06Z",
+          langs: ["en", "zh_CN"],
+        },
+      ],
+      latestStableBuild: {
+        build_number: "2026-04-23",
+        prerelease: true,
+        created_at: "2026-04-23T01:13:06Z",
+        langs: ["en", "zh_CN"],
+      },
+      latestNightlyBuild: {
+        build_number: "2026-04-23",
+        prerelease: true,
+        created_at: "2026-04-23T01:13:06Z",
+        langs: ["en", "zh_CN"],
+      },
+    };
+
+    expect(tryResolveBuildVersion("stable", state)).toBe("2026-04-23");
+    expect(tryResolveBuildVersion("nightly", state)).toBe("2026-04-23");
+    expect(resolveBuildVersion("2026-04-23", state)).toBe("2026-04-23");
+  });
+
+  test("offline preferred version slug uses the embedded build", () => {
+    expect(getPreferredVersionSlug("remote", "2026-04-23")).toBe("stable");
+    expect(getPreferredVersionSlug("offline", "2026-04-23")).toBe(
+      "2026-04-23",
+    );
+  });
+
+  test("offline mode hides the multi-version selector", () => {
+    expect(shouldShowVersionSelector("remote")).toBe(true);
+    expect(shouldShowVersionSelector("offline")).toBe(false);
   });
 });

@@ -28,6 +28,7 @@ import {
   buildsState,
   isSupportedVersion,
   NIGHTLY_VERSION,
+  shouldShowVersionSelector,
   STABLE_VERSION,
 } from "./builds.svelte";
 
@@ -102,6 +103,7 @@ let latestStableBuild: BuildInfo | undefined = $derived(
 let latestNightlyBuild: BuildInfo | undefined = $derived(
   buildsState.current?.latestNightlyBuild,
 );
+let showVersionSelector = $derived(shouldShowVersionSelector());
 let prewarmScheduledFor: CBNData | null = null;
 let lastDataLoadKey: string | null = $state(null);
 
@@ -647,7 +649,7 @@ function getLanguageName(code: string): string {
   <div class="data-options">
     <div class="select-group">
       {#if $data || builds}
-        {#if builds}
+        {#if builds && showVersionSelector}
           <select
             id="version_select"
             aria-label={t("Version", { _context: VERSION_SELECTOR_CONTEXT })}
@@ -681,6 +683,10 @@ function getLanguageName(code: string): string {
                 <option value={build.build_number}>{build.build_number}</option>
               {/each}
             </optgroup>
+          </select>
+        {:else if builds}
+          <select id="version_select" disabled>
+            <option>{resolvedVersion ?? latestNightlyBuild?.build_number ?? latestStableBuild?.build_number ?? "N/A"}</option>
           </select>
         {:else if $data}
           <select disabled>

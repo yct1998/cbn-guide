@@ -1,4 +1,10 @@
-import { BUILDS_URL } from "./constants";
+import { getBuildsURL } from "./constants";
+import {
+  DATA_MODE,
+  IS_OFFLINE_MODE,
+  OFFLINE_BUILD_VERSION,
+  type DataMode,
+} from "./offline-config";
 import { retry } from "./utils/retry";
 import { HTTPError } from "./utils/http-errors";
 
@@ -81,15 +87,33 @@ export function isSupportedVersion(buildNumber: string): boolean {
   return parseInt(major) > 0 || (parseInt(major) === 0 && parseInt(minor) >= 7);
 }
 
+export function getPreferredVersionSlug(
+  mode: DataMode = DATA_MODE,
+  offlineBuildVersion: string | undefined = OFFLINE_BUILD_VERSION,
+): string {
+  return mode === "offline" && offlineBuildVersion
+    ? offlineBuildVersion
+    : STABLE_VERSION;
+}
+
+export function isSingleBuildState(builds: BuildsState): boolean {
+  return builds.builds.length === 1;
+}
+
+export function shouldShowVersionSelector(mode: DataMode = DATA_MODE): boolean {
+  return mode !== "offline";
+}
+
 export async function initializeBuildsState(): Promise<BuildsState> {
+  const buildsURL = getBuildsURL();
   const response = await retry(
     async () => {
-      const res = await fetch(BUILDS_URL);
+      const res = await fetch(buildsURL);
       if (!res.ok) {
         throw new HTTPError(
-          `HTTP ${res.status} (${res.statusText}) fetching ${BUILDS_URL}`,
+          `HTTP ${res.status} (${res.statusText}) fetching ${buildsURL}`,
           res.status,
-          BUILDS_URL,
+          buildsURL,
         );
       }
       return res;
@@ -97,9 +121,19 @@ export async function initializeBuildsState(): Promise<BuildsState> {
     { maxAttempts: 3, baseDelayMs: 500 },
   );
 
-  const builds = [...((await response.json()) as BuildInfo[])].sort(
+  let builds = [...((await response.json()) as BuildInfo[])].sort(
     compareBuildsDescending,
   );
+
+  if (IS_OFFLINE_MODE && OFFLINE_BUILD_VERSION) {
+    builds = builds.filter(
+      (build) => build.build_number === OFFLINE_BUILD_VERSION,
+    );
+  }
+
+  if (builds.length === 0) {
+    throw new Error("Failed to initialize builds state: no builds available");
+  }
 
   const latestStableBuild = pickLatestBuild(
     builds,
@@ -130,6 +164,18 @@ export function tryResolveBuildVersion(
   version: string,
   builds?: BuildsState,
 ): string | undefined {
+  if (IS_OFFLINE_MODE && OFFLINE_BUILD_VERSION) {
+    if (
+      version === STABLE_VERSION ||
+      version === NIGHTLY_VERSION ||
+      version === LATEST_VERSION
+    ) {
+      return OFFLINE_BUILD_VERSION;
+    }
+
+    return version === OFFLINE_BUILD_VERSION ? version : undefined;
+  }
+
   if (!builds) {
     return version;
   }

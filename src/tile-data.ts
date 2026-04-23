@@ -2,8 +2,9 @@ import * as Sentry from "@sentry/browser";
 import { writable } from "svelte/store";
 import type { CBNData } from "./data";
 import { mapType } from "./data";
-import { CBN_DATA_BASE_URL } from "./constants";
+import { getDataBaseUrl } from "./constants";
 import { HTTPError, isHTTPError } from "./utils/http-errors";
+import { DATA_MODE, type DataMode } from "./offline-config";
 import { retry } from "./utils/retry";
 
 type TileInfoMeta = { width: number; height: number; pixelscale: number };
@@ -152,15 +153,23 @@ function offsetContributionIndices(
 
 function resolvePath(baseUrl: string, file: string): string {
   const encoded = encodePath(file);
+  if (baseUrl.startsWith("/")) {
+    const normalized = new URL(
+      encoded,
+      `https://offline.invalid${ensureTrailingSlash(baseUrl)}`,
+    );
+    return `${normalized.pathname}${normalized.search}${normalized.hash}`;
+  }
+
   return new URL(encoded, ensureTrailingSlash(baseUrl)).toString();
 }
 
-function getModBaseUrl(version: string, modId: string): string {
-  return `${CBN_DATA_BASE_URL}/data/${version}/mods/${encodeURIComponent(modId)}`;
-}
-
-function getDataBaseUrl(version: string): string {
-  return `${CBN_DATA_BASE_URL}/data/${version}`;
+function getModBaseUrl(
+  version: string,
+  modId: string,
+  mode: DataMode = DATA_MODE,
+): string {
+  return `${getDataBaseUrl(version, mode)}/mods/${encodeURIComponent(modId)}`;
 }
 
 /**
@@ -170,9 +179,10 @@ export function resolveModChunkUrl(
   version: string,
   modId: string,
   file: string,
+  mode: DataMode = DATA_MODE,
 ): string {
   return resolvePath(
-    getModBaseUrl(version, modId),
+    getModBaseUrl(version, modId, mode),
     normalizeTileFilename(file),
   );
 }
@@ -180,9 +190,13 @@ export function resolveModChunkUrl(
 /**
  * @internal
  */
-export function resolveExternalChunkUrl(version: string, file: string): string {
+export function resolveExternalChunkUrl(
+  version: string,
+  file: string,
+  mode: DataMode = DATA_MODE,
+): string {
   return resolvePath(
-    getDataBaseUrl(version),
+    getDataBaseUrl(version, mode),
     `gfx/${normalizeTileFilename(file)}`,
   );
 }
@@ -825,8 +839,14 @@ export function isValidTileset(tilesetID?: string) {
  * @param {string} path
  * @returns {string}
  */
+export const getTilesetUrlForMode = (
+  version: string,
+  path: string,
+  mode: DataMode = DATA_MODE,
+): string => `${getDataBaseUrl(version, mode)}/gfx/${path}`;
+
 export const getTilesetUrl = (version: string, path: string): string =>
-  `${CBN_DATA_BASE_URL}/data/${version}/gfx/${path}`;
+  getTilesetUrlForMode(version, path, DATA_MODE);
 
 export const TILESETS: TilesetDefinition[] = [
   //tileinfo prop contains pre-cached data used by the initial layouting phase. Is overridden when actual data comes from the server.

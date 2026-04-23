@@ -42,6 +42,7 @@
     "fetch:fixtures": "tsx scripts/fetch-fixtures.ts",
     "fetch:fixtures:nightly": "tsx scripts/fetch-fixtures.ts nightly",
     "fetch:builds": "tsx scripts/fetch-builds.ts",
+    "prepare:offline": "tsx scripts/prepare-offline-build.ts",
     "fetch:icons": "tsx scripts/fetch-icons.ts",
     "analyze:unused-type-properties": "tsx scripts/find-unused-type-properties.ts",
     "gen:mod-tests": "tsx scripts/gen-mod-tests.ts",
@@ -92,6 +93,9 @@
     "wrangler": "^4.83.0"
   },
   "dependencies": {
+    "@capacitor/android": "^8.3.1",
+    "@capacitor/cli": "^8.3.1",
+    "@capacitor/core": "^8.3.1",
     "@sentry/browser": "^10.47.0",
     "@sentry/vite-plugin": "^5.2.0",
     "@transifex/native": "^7.1.6",

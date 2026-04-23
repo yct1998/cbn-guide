@@ -6,6 +6,8 @@
 
 import { BASE_URL } from "./utils/env";
 import {
+  getPreferredVersionSlug,
+  isSingleBuildState,
   type BuildsState,
   NIGHTLY_VERSION,
   STABLE_VERSION,
@@ -15,6 +17,7 @@ import { isSupportedType } from "./supported-types";
 import { debounce } from "./utils/debounce";
 import { DEFAULT_TILESET } from "./tile-data";
 import { DEFAULT_LOCALE } from "./constants";
+import { IS_OFFLINE_MODE } from "./offline-config";
 
 export type RouteTarget =
   | { kind: "home" }
@@ -150,11 +153,19 @@ export function resolveVersionedPath(
   pathname: string,
   builds: BuildsState,
 ): Pick<URLRoute, "versionSlug" | "target"> {
+  const homeVersionSlug =
+    IS_OFFLINE_MODE || isSingleBuildState(builds)
+      ? builds.latestNightlyBuild.build_number
+      : STABLE_VERSION;
+  const rewrittenVersionSlug =
+    IS_OFFLINE_MODE || isSingleBuildState(builds)
+      ? builds.latestNightlyBuild.build_number
+      : NIGHTLY_VERSION;
   const segments = getPathSegmentsFromPath(pathname);
 
   if (segments.length === 0) {
     return {
-      versionSlug: STABLE_VERSION,
+      versionSlug: homeVersionSlug,
       target: { kind: "home" },
     };
   }
@@ -168,11 +179,11 @@ export function resolveVersionedPath(
   }
 
   const rewrittenSegments = isRouteHeadSegment(firstSegment)
-    ? [NIGHTLY_VERSION, ...segments]
-    : [NIGHTLY_VERSION, ...restSegments];
+    ? [rewrittenVersionSlug, ...segments]
+    : [rewrittenVersionSlug, ...restSegments];
 
   return {
-    versionSlug: NIGHTLY_VERSION,
+    versionSlug: rewrittenVersionSlug,
     target: createRouteTarget(rewrittenSegments[1], rewrittenSegments[2]),
   };
 }
@@ -186,7 +197,7 @@ export function parseRoute(urlInput: string): URLRoute {
   const segments = getPathSegmentsFromPath(url.pathname);
 
   return {
-    versionSlug: segments[0] || STABLE_VERSION,
+    versionSlug: segments[0] || getPreferredVersionSlug(),
     modsParam: normalizeMods(url.searchParams.get(MODS_PARAM_NAME)),
     localeParam: url.searchParams.get(LOCALE_PARAM_NAME) || undefined,
     tilesetParam: url.searchParams.get(TILESET_PARAM_NAME) || undefined,
